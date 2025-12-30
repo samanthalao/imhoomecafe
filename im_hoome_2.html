@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>i'm hoome cafe - Order</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sniglet:wght@400;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <style>
+    :root {
+      --primary-red: #E05A47;
+      --accent-teal: #BFD5CB;
+      --cream-bg: #FFF9E5;
+      --white: #FFFFFF;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Sniglet', cursive;
+      background: var(--cream-bg);
+      color: var(--primary-red);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      position: relative;
+    }
+
+    /* Festoon lights decoration */
+    .header-decoration {
+      position: absolute;
+      top: 20px;
+      right: 40px;
+      width: 300px;
+      height: 80px;
+    }
+
+    .wire {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #666, transparent);
+      border-radius: 50%;
+      transform: scaleY(0.5);
+    }
+
+    .bulbs {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-around;
+      padding: 0 20px;
+      height: 100%;
+      align-items: flex-start;
+    }
+
+    .bulb {
+      width: 24px;
+      height: 32px;
+      border-radius: 50% 50% 50% 40%;
+      margin-top: 15px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .bulb.red { background: var(--primary-red); }
+    .bulb.teal { background: var(--accent-teal); }
+
+    /* Header */
+    .header {
+      text-align: center;
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: var(--primary-red);
+      margin-bottom: 40px;
+      margin-top: 60px;
+      letter-spacing: 2px;
+    }
+
+    /* Screen container */
+    .screen {
+      display: none;
+      flex: 1;
+      max-width: 600px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Landing page */
+    .screen.landing {
+      justify-content: center;
+      align-items: center;
+    }
+
+    .landing-button {
+      font-size: 3rem;
+      font-weight: 800;
+      color: var(--primary-red);
+      background: transparent;
+      border: 4px solid var(--primary-red);
+      padding: 60px 100px;
+      border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: 'Sniglet', cursive;
+      text-transform: lowercase;
+    }
+
+    .landing-button:hover {
+      background: var(--primary-red);
+      color: var(--white);
+      transform: scale(1.05);
+    }
+
+    .landing-button:active {
+      transform: scale(0.98);
+    }
+
+    /* Content section */
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 30px;
+    }
+
+    .screen-title {
+      font-size: 1.8rem;
+      color: var(--primary-red);
+      text-align: center;
+      text-transform: lowercase;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .label {
+      font-size: 1.9rem;
+      color: var(--primary-red);
+      text-transform: lowercase;
+      font-weight: 300;
+    }
+
+    .input-field {
+      font-family: 'Sniglet', cursive;
+      font-size: 1.3rem;
+      color: var(--primary-red);
+      background: var(--white);
+      border: 3px solid var(--primary-red);
+      padding: 16px 20px;
+      border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    .input-field:focus {
+      border-color: var(--accent-teal);
+      box-shadow: 0 0 0 3px rgba(191, 213, 203, 0.3);
+    }
+
+    .input-field::placeholder {
+      color: rgba(224, 90, 71, 0.4);
+    }
+
+    /* Button groups */
+    .button-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin: 15px 0;
+    }
+
+    .button-group.single {
+      grid-template-columns: 1fr;
+    }
+
+    .option-button {
+      font-family: 'Sniglet', cursive;
+      font-size: 1.5rem;
+      font-weight: 300;
+      color: var(--primary-red);
+      background: transparent;
+      border: 3px solid var(--primary-red);
+      padding: 20px 24px;
+      border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: lowercase;
+      position: relative;
+    }
+
+    .option-button:hover {
+      transform: scale(1.05);
+    }
+
+    .option-button:active {
+      transform: scale(0.98);
+    }
+
+    .option-button.selected {
+      background: var(--primary-red);
+      color: var(--white);
+    }
+
+    /* Info text */
+    .info-text {
+      font-size: 1.8rem;
+      color: var(--primary-red);
+      text-align: left;
+      text-transform: lowercase;
+      line-height: 1.4;
+      margin: 10px 0;
+      font-weight: 400;
+    }
+
+    /* Navigation buttons */
+    .navigation {
+      display: flex;
+      gap: 15px;
+      justify-content: flex-end;
+      margin-top: auto;
+      padding-top: 30px;
+    }
+
+    .nav-button {
+      font-family: 'Sniglet', cursive;
+      font-size: 1.1rem;
+      font-weight: 300;
+      color: var(--primary-red);
+      background: transparent;
+      border: 3px solid var(--primary-red);
+      padding: 12px 28px;
+      border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: lowercase;
+    }
+
+    .nav-button:hover {
+      background: var(--primary-red);
+      color: var(--white);
+    }
+
+    .nav-button:active {
+      transform: scale(0.95);
+    }
+
+    .nav-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* Success screen */
+    .success-content {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 30px;
+      text-align: center;
+    }
+
+    .success-heading {
+      font-size: 2.8rem;
+      font-weight: 800;
+      color: var(--primary-red);
+      text-transform: lowercase;
+    }
+
+    .success-message {
+      font-size: 1.4rem;
+      color: var(--primary-red);
+      text-transform: lowercase;
+      line-height: 1.6;
+      max-width: 400px;
+    }
+
+    .success-button {
+      font-family: 'Sniglet', cursive;
+      font-size: 1.2rem;
+      font-weight: 300;
+      color: var(--primary-red);
+      background: transparent;
+      border: 3px solid var(--primary-red);
+      padding: 16px 40px;
+      border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: lowercase;
+      margin-top: 20px;
+    }
+
+    .success-button:hover {
+      background: var(--primary-red);
+      color: var(--white);
+    }
+
+    .loading {
+      opacity: 0.6;
+      pointer-events: none;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .header {
+        font-size: 2rem;
+        margin-top: 50px;
+      }
+
+      .header-decoration {
+        display: none;
+      }
+
+      .landing-button {
+        font-size: 2.5rem;
+        padding: 40px 60px;
+      }
+
+      .screen-title {
+        font-size: 1.5rem;
+      }
+
+      .button-group {
+        grid-template-columns: 1fr;
+      }
+
+      .option-button {
+        font-size: 1.1rem;
+        padding: 16px 20px;
+      }
+
+      .navigation {
+        gap: 10px;
+      }
+
+      .nav-button {
+        font-size: 1rem;
+        padding: 10px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Festoon lights decoration -->
+  <div class="header-decoration">
+    <div class="wire"></div>
+    <div class="bulbs">
+      <div class="bulb red"></div>
+      <div class="bulb teal"></div>
+      <div class="bulb red"></div>
+      <div class="bulb teal"></div>
+      <div class="bulb red"></div>
+      <div class="bulb teal"></div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="header">i'm hoome cafe</div>
+
+  <!-- Screen 1: Landing -->
+  <div id="landingScreen" class="screen landing active">
+    <button class="landing-button" onclick="goToScreen('name')">order</button>
+  </div>
+
+  <!-- Screen 2: Name -->
+  <div id="nameScreen" class="screen">
+    <div class="content">
+      <div class="form-group">
+        <label class="label">name</label>
+        <input type="text" id="guestName" class="input-field" placeholder="enter your name" />
+      </div>
+    </div>
+    <div class="navigation">
+      <button class="nav-button" onclick="goToScreen('landing')">back</button>
+      <button class="nav-button" onclick="goToScreen('drink')">next</button>
+    </div>
+  </div>
+
+  <!-- Screen 3: Drink selection -->
+  <div id="drinkScreen" class="screen">
+    <div class="content">
+      <div class="screen-title">choose your drink:</div>
+      <div class="button-group">
+        <button class="option-button" onclick="selectDrink('coffee')">coffee latte</button>
+        <button class="option-button" onclick="selectDrink('matcha')">matcha latte</button>
+      </div>
+    </div>
+    <div class="navigation">
+      <button class="nav-button" onclick="goToScreen('name')">back</button>
+      <button class="nav-button" onclick="goToScreen('customize')">next</button>
+    </div>
+  </div>
+
+  <!-- Screen 4: Customize (coffee) -->
+  <div id="coffeeScreen" class="screen">
+    <div class="content">
+      <div class="info-text">note: comes hot with 2% milk</div>
+      <div class="form-group">
+        <label class="label">espresso shots:</label>
+        <div class="button-group">
+          <button class="option-button" onclick="selectOption('espresso', 'one')">one</button>
+          <button class="option-button" onclick="selectOption('espresso', 'two')">two</button>
+        </div>
+      </div>
+    </div>
+    <div class="navigation">
+      <button class="nav-button" onclick="goToScreen('drink')">back</button>
+      <button class="nav-button" onclick="submitOrder()">place order</button>
+    </div>
+  </div>
+
+  <!-- Screen 5: Customize (matcha) -->
+  <div id="matchaScreen" class="screen">
+    <div class="content">
+      <div class="form-group">
+        <div class="button-group">
+          <button class="option-button" onclick="selectOption('temperature', 'iced')">iced</button>
+          <button class="option-button" onclick="selectOption('temperature', 'hot')">hot</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="label">milk:</label>
+        <div class="button-group">
+          <button class="option-button" onclick="selectOption('milk', 'regular')">regular</button>
+          <button class="option-button" onclick="selectOption('milk', 'oat')">oat</button>
+        </div>
+      </div>
+    </div>
+    <div class="navigation">
+      <button class="nav-button" onclick="goToScreen('drink')">back</button>
+      <button class="nav-button" onclick="submitOrder()">place order</button>
+    </div>
+  </div>
+
+  <!-- Screen 6: Success -->
+  <div id="successScreen" class="screen">
+    <div class="success-content">
+      <div class="success-heading">order received!</div>
+      <div class="success-message">please wait for your name to be called</div>
+      <button class="success-button" onclick="resetAndStart()">place a new order</button>
+    </div>
+  </div>
+
+  <script>
+    let supabaseClient = null;
+    let offlineOrders = JSON.parse(localStorage.getItem('hoomeOrders') || '[]');
+    let currentScreen = 'landing';
+
+    // Order state
+    let orderState = {
+      name: '',
+      drink: null,
+      options: {}
+    };
+
+    function initSupabase() {
+      if (typeof supabase !== 'undefined' && supabase.createClient) {
+        supabaseClient = supabase.createClient(
+          'https://cucedgwtuewekctcuuqj.supabase.co',
+          'sb_publishable_XG-vHo_f8LrazAHXv2tYCg_a4DHSFCH'
+        );
+        syncOfflineOrders();
+      }
+    }
+
+    async function syncOfflineOrders() {
+      if (!supabaseClient || offlineOrders.length === 0) return;
+      
+      for (const order of offlineOrders) {
+        try {
+          await supabaseClient.from('public').insert([order]);
+          offlineOrders = offlineOrders.filter(o => o !== order);
+        } catch (e) {
+          console.error('Sync failed:', e);
+        }
+      }
+      localStorage.setItem('hoomeOrders', JSON.stringify(offlineOrders));
+    }
+
+    function goToScreen(screenName) {
+      // Hide all screens
+      document.querySelectorAll('.screen').forEach(screen => {
+        screen.classList.remove('active');
+      });
+
+      // Show target screen
+      let targetScreen = null;
+      switch(screenName) {
+        case 'landing':
+          targetScreen = document.getElementById('landingScreen');
+          break;
+        case 'name':
+          targetScreen = document.getElementById('nameScreen');
+          setTimeout(() => document.getElementById('guestName').focus(), 100);
+          break;
+        case 'drink':
+          orderState.name = document.getElementById('guestName').value.trim();
+          if (!orderState.name || orderState.name.length < 2) {
+            alert('please enter your name');
+            goToScreen('name');
+            return;
+          }
+          targetScreen = document.getElementById('drinkScreen');
+          break;
+        case 'customize':
+          if (!orderState.drink) {
+            alert('please select a drink');
+	    goToScreen('drink');
+            return;
+          }
+          targetScreen = orderState.drink === 'coffee' 
+            ? document.getElementById('coffeeScreen')
+            : document.getElementById('matchaScreen');
+
+
+          break;
+        case 'success':
+	  if (orderState.drink === 'coffee') {
+	  if (!orderState.options.espresso) {
+            alert('please select your drink customization');
+	    goToScreen('customize');
+            return;
+          }
+      }
+	  if (orderState.drink === 'matcha') {
+          if (!orderState.options.milk || !orderState.options.temperature) {
+
+            alert('please select your drink customization');
+	    goToScreen('customize');
+            return;
+          }
+      }
+          targetScreen = document.getElementById('successScreen');
+          setTimeout(() => resetAndStart(), 4000);
+          break;
+      }
+
+      if (targetScreen) {
+        targetScreen.classList.add('active');
+        currentScreen = screenName;
+      }
+    }
+
+    function selectDrink(drink) {
+      orderState.drink = drink;
+      orderState.options = {};
+
+      // Update UI
+      document.querySelectorAll('#drinkScreen .option-button').forEach(btn => {
+        btn.classList.remove('selected');
+      });
+      event.target.classList.add('selected');
+    }
+
+    function selectOption(optionType, optionValue) {
+      orderState.options[optionType] = optionValue;
+
+      // Update UI - find parent button group and toggle
+      const btn = event.target;
+      btn.parentElement.querySelectorAll('.option-button').forEach(b => {
+        b.classList.remove('selected');
+      });
+      btn.classList.add('selected');
+    }
+
+    async function submitOrder() {
+      if (!orderState.name || !orderState.drink) {
+        alert('incomplete order');
+        return;
+      }
+
+      // Build details object based on drink type
+      let details = {};
+      if (orderState.drink === 'coffee') {
+        details = {
+          espresso: orderState.options.espresso || 'one'
+        };
+      } else {
+        details = {
+          temperature: orderState.options.temperature || 'iced',
+          milk: orderState.options.milk || 'regular'
+        };
+      }
+
+      const orderData = {
+        app: 'shimatcha_dec_fade12cb-08f9-4d9a-9e66-941c65ed5635',
+        data: {
+          name: orderState.name,
+          drink: orderState.drink === 'coffee' ? 'coffee latte' : 'matcha latte',
+          details: details,
+          status: 'received'
+        }
+      };
+
+      // Disable buttons during submission
+      document.querySelectorAll('.nav-button').forEach(btn => btn.disabled = true);
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.from('public').insert([orderData]);
+        } catch (error) {
+          console.error('Error submitting order:', error);
+          offlineOrders.push(orderData);
+          localStorage.setItem('hoomeOrders', JSON.stringify(offlineOrders));
+        }
+      } else {
+        offlineOrders.push(orderData);
+        localStorage.setItem('hoomeOrders', JSON.stringify(offlineOrders));
+      }
+
+      // Re-enable buttons
+      document.querySelectorAll('.nav-button').forEach(btn => btn.disabled = false);
+
+      goToScreen('success');
+    }
+
+    function resetAndStart() {
+      // Reset order state
+      orderState = {
+        name: '',
+        drink: null,
+        options: {}
+      };
+
+      // Clear form
+      document.getElementById('guestName').value = '';
+
+      // Clear all selections
+      document.querySelectorAll('.option-button').forEach(btn => {
+        btn.classList.remove('selected');
+      });
+
+      // Go to landing
+      goToScreen('landing');
+    }
+
+    window.addEventListener('load', () => {
+      initSupabase();
+    });
+  </script>
+</body>
+</html>
